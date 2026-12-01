@@ -24,8 +24,9 @@ function fillGarden(state, rng, day) {
   for (let row = 0; row < CONFIG.rows; row++) {
     for (let col = 0; col < CONFIG.cols; col++) {
       const bed = beds[row][col];
-      if (row < frozenRows(day)) continue;
       if (rng() < 0.12) continue;
+      // Frozen rows get crops too: applyFrost wilts them under the frost
+      // tint, so the frost reads as "garden taken", never as empty beds.
       const [species, stage] = layout[(row * 3 + col) % layout.length];
       const gold = stage === 3 && rng() < 0.4;
       bed.crop = { species, stage, wateredDays: stage + 1, composted: gold, infested: false, wilted: false, gold };
