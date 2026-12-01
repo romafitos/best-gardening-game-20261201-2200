@@ -1,0 +1,36 @@
+// config.js — every tuning number for LASTLIGHT GARDEN lives here, in one place.
+// One job: constants. Nothing here reads input, draws, or mutates state.
+export const CONFIG = {
+  canvasW: 1280,
+  canvasH: 720,
+  cols: 12,
+  rows: 8,
+  bedW: 86,
+  bedH: 50,
+  bedGapX: 6,
+  bedGapY: 6,
+  gardenX: 88,
+  gardenY: 96,
+  seasonDays: 14,
+  frostStartDay: 12,
+  dayLengthSec: 75,
+  tankMax: 10,
+  waterPerBed: 1,
+  festivalTarget: 12,
+  festivalGoldTarget: 3,
+  rainDay: 7,
+  fogFromDay: 10,
+  playerSpeed: 260,
+  actReach: 150,
+  prices: { pumpkinSeed: 15, tomatoSeed: 10, carrotSeed: 6, marigoldSeed: 8, compost: 12, sprinkler: 120 },
+  sell: { pumpkin: 20, tomato: 14, carrot: 8, goldMult: 3 },
+  // Palette: golden-hour autumn against creeping white frost.
+  palette: {
+    skyTop: '#ffb347', skyBot: '#ff7b00', grass: '#6a8f3c', grassDark: '#55752e',
+    soil: '#7a4a2b', soilWet: '#5d3419', soilDry: '#8a5a35', bedEdge: '#4e2f18',
+    wood: '#6b4423', woodDark: '#4e2f18', paper: '#f7ead0', paperDark: '#e8d5ae',
+    frost: '#dfefff', frostDeep: '#bcd8ff', leaf: '#4e7a2e', leafLight: '#7cb342',
+    gold: '#ffd166', goldDark: '#e8a100', textDark: '#2e1d0e', textLight: '#fff8e7',
+    pest: '#7b1fa2', waterBlue: '#4fc3f7', danger: '#d32f2f',
+  },
+};
