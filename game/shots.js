@@ -1,9 +1,11 @@
 // shots.js — one job: deterministic staging for the four screenshots.
-// ?shot=cover|water|frost|harvest plus &seed=N builds the exact same frame
+// ?shot=hero|frost|stages|harvest plus &seed=N builds the exact same frame
 // every run (seeded RNG only, frozen clock), then sets window.__shotReady.
-// r2: ALL FOUR shots are gameplay with the full HUD (seed bar + harvest
-// basket + season calendar + farmer holding the can) — no title screen, no
-// text-only ending screen. Each shot is a different moment of the same garden.
+// r2fix: ALL FOUR shots are gameplay with the full HUD (seed bar + harvest
+// basket + season calendar + farmer holding the big copper can) — no title
+// screen, no text-only ending screen. Order in screenshots/ is the cover
+// order: 1-hero (watering), 2-frost (first frost, 1 row), 3-stages (growth
+// stages side by side), 4-harvest (mass harvest, full basket).
 import { SETTINGS } from './config.js';
 import { makeRng } from './rng.js';
 import { bedCenter } from './garden.js';
@@ -32,22 +34,27 @@ function fillGarden(state, layout, rng) {
   }
 }
 
-const COVER_LAYOUT = [
+const HERO_LAYOUT = [
   ['pumpkin', 3], ['tomato', 2], ['carrot', 1], ['marigold', 0],
   ['tomato', 3], ['carrot', 3], ['pumpkin', 1], ['tomato', 0],
   ['carrot', 2], ['pumpkin', 2], ['marigold', 3], ['carrot', 0],
 ];
 
-const WATER_LAYOUT = [
-  ['pumpkin', 2], ['tomato', 1], ['carrot', 3], ['pumpkin', 0],
-  ['carrot', 1], ['tomato', 3], ['marigold', 2], ['carrot', 2],
-  ['tomato', 0], ['pumpkin', 3], ['carrot', 1], ['marigold', 1],
+// r2fix: the FROST row is all ripe (stage 3) so the frozen crop still shows
+// big and bright under the thin ice; rows 1-2 stay mostly ripe, so the frost
+// threatens without hiding the garden. Row 0 = frozen, rows 1-2 = alive.
+const FROST_LAYOUT = [
+  ['pumpkin', 3], ['tomato', 3], ['carrot', 3], ['marigold', 3],
+  ['pumpkin', 3], ['carrot', 2], ['tomato', 3], ['marigold', 1],
+  ['tomato', 2], ['pumpkin', 3], ['carrot', 3], ['marigold', 3],
 ];
 
-const FROST_LAYOUT = [
-  ['pumpkin', 3], ['tomato', 3], ['carrot', 2], ['marigold', 3],
-  ['tomato', 2], ['carrot', 3], ['pumpkin', 1], ['tomato', 1],
-  ['carrot', 3], ['pumpkin', 3], ['marigold', 2], ['carrot', 2],
+// r2fix: each row is one species running empty -> sprout -> young -> ripe
+// left to right, so the four stages read side by side at a glance.
+const STAGES_LAYOUT = [
+  ['pumpkin', 0], ['pumpkin', 1], ['pumpkin', 2], ['pumpkin', 3],
+  ['tomato', 0], ['tomato', 1], ['tomato', 2], ['tomato', 3],
+  ['carrot', 0], ['carrot', 1], ['carrot', 2], ['carrot', 3],
 ];
 
 const HARVEST_LAYOUT = [
@@ -83,34 +90,36 @@ export function stageShot(state, mode, seed) {
   state.frozen = true;
   state.frozenT = 12.0;
   state.mode = 'play';
-  if (mode === 'water') {
-    // Day 10, mid-watering: the farmer pours a visible arc of water onto a
-    // young pumpkin bed; wet beds dark, dry beds pale — the water choice.
+  if (mode === 'stages') {
+    // Day 10, the growth-stages lesson: each row is one species running
+    // empty -> sprout -> young -> ripe left to right; the farmer waters
+    // the tomato row so the can, the water arc and all four stages share
+    // one frame with the calendar, seed bar and basket.
     state.cal.day = 10;
     state.cal.dayT = 30;
-    fillGarden(state, WATER_LAYOUT, rng);
+    fillGarden(state, STAGES_LAYOUT, rng);
     const spot = bedCenter(1, 1);
     state.player.x = spot.x - 150;
     state.player.y = spot.y + 60;
     state.player.facing = 1;
     state.player.watering = 99;
     waterArc(state, state.player.x + 70, state.player.y - 10);
-    state.water.tank = 5;
-    state.seeds = { pumpkin: 4, tomato: 5, carrot: 6, marigold: 2 };
-    state.harvest = { pumpkin: 2, tomato: 2, carrot: 3, marigold: 0 };
-    state.goldHarvest = 1;
-    state.coins = 640;
-    state.message = 'Watering! Wet beds grow tonight — dry beds stay put.';
+    state.water.tank = 8;
+    state.seeds = { pumpkin: 5, tomato: 5, carrot: 6, marigold: 2 };
+    state.harvest = { pumpkin: 1, tomato: 2, carrot: 2, marigold: 0 };
+    state.goldHarvest = 0;
+    state.coins = 480;
+    state.message = 'One row, one story: empty soil, sprout, young plant, ripe!';
     state.messageT = 99;
   } else if (mode === 'frost') {
-    // Day 13, FROST IS HERE: the top two rows are ice, the line has reached
-    // the middle row, and the bottom row is still alive — the farmer rushes
-    // to harvest the last ripe pumpkins there. (Day 14 would freeze all
-    // three rows and turn the whole frame grey, like r1.)
-    state.cal.day = 13;
+    // Day 12, FROST IS HERE — the FIRST frost day, so only the top row is
+    // ice and its ripe crops still show under it; the middle and bottom
+    // rows are full of ripe plants and the farmer rushes to save them.
+    // (Day 13 froze two rows and hid the garden — that was the r2 flaw.)
+    state.cal.day = 12;
     state.cal.dayT = 40;
     fillGarden(state, FROST_LAYOUT, rng);
-    applyFrost(state.garden, 13);
+    applyFrost(state.garden, 12);
     const spot = bedCenter(2, 2);
     state.player.x = spot.x - 120;
     state.player.y = spot.y + 30;
@@ -149,11 +158,11 @@ export function stageShot(state, mode, seed) {
     state.message = '★ GOLD PUMPKIN! +60 coins — the basket is full!';
     state.messageT = 99;
   } else {
-    // cover — the fullest garden: day 11, frost tomorrow, the farmer
+    // hero — the fullest garden: day 11, frost tomorrow, the farmer
     // watering a golden ripe pumpkin, every required element in one frame.
     state.cal.day = 11;
     state.cal.dayT = 30;
-    fillGarden(state, COVER_LAYOUT, rng);
+    fillGarden(state, HERO_LAYOUT, rng);
     const spot = bedCenter(1, 1);
     state.player.x = spot.x - 140;
     state.player.y = spot.y + 60;

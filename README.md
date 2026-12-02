@@ -16,6 +16,15 @@ Round 1 finished mid-field (#1,119 of 4,297) because its garden was 72 tiny plot
 - **A bigger farmer with a bigger can** — about twice the size, can held out in front, with a visible arc of water droplets while watering.
 - **Four gameplay screenshots** — cover, active watering, frost arriving, and the big harvest, all with the full HUD; no title screen, no text-only ending screen.
 
+## Round 2 screenshot fix (same round, after the first r2 shots)
+
+The first r2 frost shot froze two rows solid and hid the garden, and the watering can was small and grey against the farmer's blue shirt. This fix:
+
+- **Frost is one row, not two** — the frost shot is now the first frost day (Day 12), so only the top row is ice and its ripe crops still show underneath; the two rows below stay full of ripe plants.
+- **A copper watering can** — about 1.4× bigger, bright copper with a thick dark outline and bigger droplets, so it reads in the farmer's hand in every shot at 300 px.
+- **A growth-stages shot** — each row runs one species empty → sprout → young → ripe, left to right, so the four stages read side by side.
+- **Screenshot order** — 1-hero (watering), 2-frost (first frost), 3-stages, 4-harvest (full basket); all four are gameplay with the full HUD.
+
 A golden-hour garden with fourteen days to the Harvest Festival — and the first frost of winter arriving on Day 12. A frost line creeps one row a day down from the north; anything unharvested when it arrives wilts. Plant, water, and harvest as fast as you can, and fill the festival basket (12 harvests, at least 3 gold) before the garden freezes.
 
 **Why it is not another quiet farm:** the calendar is a killing clock, water is a budget, and pests answer what you build. A well-tended crop turns gold and pays triple.

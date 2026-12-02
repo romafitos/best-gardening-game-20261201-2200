@@ -284,24 +284,34 @@ export function drawFarmer(ctx, state, t) {
   ctx.fillStyle = '#ffca28';
   ctx.beginPath(); ctx.ellipse(0, -24, 20, 6, 0, 0, 7); ctx.fill();
   ctx.fillRect(-10, -36, 20, 12);
-  // BIG watering can in the right hand, tilted while watering.
+  // BIG COPPER watering can in the right hand, tilted while watering —
+  // copper + thick dark outline so it pops off the blue shirt at 300 px.
+  // r2fix: was small grey-blue (#607d8b, 26x16) and vanished against the
+  // shirt; now ~1.4x bigger, bright copper, dark outline, bright spout.
   const tilt = isWatering(p) ? -0.7 : -0.15;
   ctx.save();
-  ctx.translate(18 * p.facing, 2);
+  ctx.translate(20 * p.facing, 0);
   ctx.rotate(tilt * p.facing);
-  ctx.fillStyle = '#607d8b';
-  ctx.fillRect(0, -8, 26, 16);
-  ctx.fillStyle = '#455a64';
-  ctx.fillRect(24, -4, 14, 5);
-  ctx.fillStyle = '#90a4ae';
-  ctx.fillRect(-4, -11, 6, 22);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#263238';
+  ctx.fillStyle = '#e67e22';
+  ctx.fillRect(0, -11, 36, 22);
+  ctx.strokeRect(0, -11, 36, 22);
+  ctx.fillStyle = '#f5b041';
+  ctx.fillRect(2, -9, 32, 6);
+  ctx.fillStyle = '#b95a00';
+  ctx.fillRect(34, -6, 20, 7);
+  ctx.strokeRect(34, -6, 20, 7);
+  ctx.fillStyle = '#7e5100';
+  ctx.fillRect(-7, -14, 9, 30);
+  ctx.strokeRect(-7, -14, 9, 30);
   ctx.restore();
   if (isWatering(p)) {
-    ctx.fillStyle = P.waterBlue;
-    for (let i = 0; i < 7; i++) {
-      const dx = 34 * p.facing + i * 5 * p.facing;
-      const dy = 12 + i * 8;
-      ctx.beginPath(); ctx.arc(dx, dy, 3.5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#4fc3f6';
+    for (let i = 0; i < 9; i++) {
+      const dx = 46 * p.facing + i * 6 * p.facing;
+      const dy = 14 + i * 9;
+      ctx.beginPath(); ctx.arc(dx, dy, 4.5, 0, 7); ctx.fill();
     }
   }
   ctx.restore();
