@@ -116,6 +116,14 @@ export function drawMessage(ctx, state) {
   if (!state.message || state.messageT <= 0) return;
   if (state.banner && state.bannerT > 0) return; // the banner speaks instead
   ctx.globalAlpha = Math.min(1, state.messageT);
+  // Dark outline so the gold text stays readable on any season's grass —
+  // on pale frost grass the bare gold washed out completely (v3).
+  ctx.font = 'bold 23px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.strokeStyle = '#2e1d0e';
+  ctx.lineWidth = 5;
+  ctx.strokeText(state.message, 640, 552);
   text(ctx, state.message, 640, 552, 23, P.gold, 'center');
   ctx.globalAlpha = 1;
 }
@@ -144,9 +152,12 @@ export function drawShopPanel(ctx, state) {
 
 export function drawDayBanner(ctx, state) {
   if (!state.banner || state.bannerT <= 0) return;
-  // Ribbon across the strip between garden and bottom bar — it never hides a bed.
+  // Compact ribbon at the bottom-left of the garden strip — small enough
+  // that it never covers the farmer's legs (v3: the old 700px centered
+  // ribbon sat on top of the farmer in the frost shot). The message is
+  // suppressed while the banner shows, so the strip stays readable.
   ctx.globalAlpha = Math.min(1, state.bannerT);
-  panel(ctx, 290, 534, 700, 56);
-  text(ctx, state.banner, 640, 562, 30, P.gold, 'center');
+  panel(ctx, 40, 536, 500, 42);
+  text(ctx, state.banner, 290, 557, 22, P.gold, 'center');
   ctx.globalAlpha = 1;
 }

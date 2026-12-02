@@ -175,11 +175,16 @@ export function drawIce(ctx, r, seed) {
 }
 
 export function drawGarden(ctx, state, t) {
+  // The season changes the world: summer grass is vivid, autumn grass dull
+  // olive, frost days pale and wintry — so each season's shot reads
+  // differently at a glance, not just in the calendar chip.
+  const season = state.cal.day <= 4 ? 'spring' : state.cal.day <= 8 ? 'summer' : state.cal.day <= 11 ? 'autumn' : 'frost';
+  const grass = season === 'summer' ? '#8bc34a' : season === 'autumn' ? '#7a8c3f' : season === 'frost' ? '#cfe0e8' : P.grass;
   const g = ctx.createLinearGradient(0, 0, 0, SETTINGS.canvasH);
-  g.addColorStop(0, P.skyTop); g.addColorStop(0.3, '#f7a13b'); g.addColorStop(1, P.grass);
+  g.addColorStop(0, P.skyTop); g.addColorStop(0.3, '#f7a13b'); g.addColorStop(1, grass);
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, SETTINGS.canvasW, SETTINGS.canvasH);
-  ctx.fillStyle = P.grass;
+  ctx.fillStyle = grass;
   ctx.fillRect(0, SETTINGS.topBarH, SETTINGS.canvasW, SETTINGS.canvasH - SETTINGS.topBarH);
   // Grass tufts and flowers in the right-hand strip and margins.
   ctx.fillStyle = P.grassDark;
@@ -195,7 +200,7 @@ export function drawGarden(ctx, state, t) {
       // Raised-bed wooden frame.
       ctx.fillStyle = P.bedEdge;
       ctx.fillRect(r.x - 5, r.y - 5, r.w + 10, r.h + 10);
-      ctx.fillStyle = bed.wet ? P.soilWet : P.soil;
+      ctx.fillStyle = bed.wet ? P.soilWet : P.soilDry;
       ctx.fillRect(r.x, r.y, r.w, r.h);
       if (bed.wet) {
         ctx.fillStyle = 'rgba(120,200,255,0.25)';
@@ -227,11 +232,14 @@ export function drawGarden(ctx, state, t) {
     const y = SETTINGS.gardenY + fr * (SETTINGS.bedH + SETTINGS.bedGapY) - 4;
     ctx.fillStyle = 'rgba(223,239,255,0.95)';
     ctx.fillRect(SETTINGS.gardenX, y, SETTINGS.cols * (SETTINGS.bedW + SETTINGS.bedGapX) - SETTINGS.bedGapX, 6);
-    text(ctx, '❄ FROST LINE ❄', 580, y - 18, 20, P.frost, 'center');
+    text(ctx, '❄ FROST LINE ❄', 580, y - 18, 20, '#1565c0', 'center');
   }
 }
 
 export function drawProps(ctx, state, t) {
+  // Prop labels are light cream on green grass — but on frost days the
+  // grass turns pale, so the labels switch to dark navy to stay readable.
+  const labelColor = state.cal.day >= SETTINGS.frostStartDay ? '#1a3a5c' : P.textLight;
   // Well (right strip, top): the only refill for the tank.
   const w = state.water;
   ctx.fillStyle = '#8d6e63';
@@ -240,7 +248,7 @@ export function drawProps(ctx, state, t) {
   ctx.fillRect(w.wellX - 34, w.wellY - 22, 68, 10);
   ctx.fillStyle = '#4fc3f7';
   ctx.beginPath(); ctx.ellipse(w.wellX, w.wellY + 6, 22, 8, 0, 0, 7); ctx.fill();
-  text(ctx, 'WELL', w.wellX, w.wellY + 40, 15, P.textLight, 'center');
+  text(ctx, 'WELL', w.wellX, w.wellY + 40, 15, labelColor, 'center');
   // Scarecrow (right strip, middle).
   const sc = state.pests.scarecrow;
   const c = bedCenter(sc.col, sc.row);
@@ -251,7 +259,7 @@ export function drawProps(ctx, state, t) {
   ctx.beginPath(); ctx.moveTo(sx - 24, sy - 12); ctx.lineTo(sx + 24, sy - 12); ctx.lineTo(sx, sy - 34); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#e53935';
   ctx.beginPath(); ctx.arc(sx, sy - 18, 9, 0, 7); ctx.fill();
-  text(ctx, 'SCARECROW', sx, sy + 52, 13, P.textLight, 'center');
+  text(ctx, 'SCARECROW', sx, sy + 52, 13, labelColor, 'center');
   void c;
   // Market cart (right strip, bottom): click to sell.
   ctx.fillStyle = '#6b4423';
@@ -259,7 +267,7 @@ export function drawProps(ctx, state, t) {
   ctx.fillStyle = '#4e2f18';
   ctx.beginPath(); ctx.arc(1168, 514, 9, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.arc(1232, 514, 9, 0, 7); ctx.fill();
-  text(ctx, '🛒 SELL', 1200, 470, 17, P.textLight, 'center');
+  text(ctx, '🛒 SELL', 1200, 470, 17, labelColor, 'center');
 }
 
 // The farmer, drawn BIG (scale ~2x r1) with the watering can held out front.
@@ -284,33 +292,70 @@ export function drawFarmer(ctx, state, t) {
   ctx.fillStyle = '#ffca28';
   ctx.beginPath(); ctx.ellipse(0, -24, 20, 6, 0, 0, 7); ctx.fill();
   ctx.fillRect(-10, -36, 20, 12);
-  // BIG COPPER watering can in the right hand, tilted while watering —
-  // copper + thick dark outline so it pops off the blue shirt at 300 px.
-  // r2fix: was small grey-blue (#607d8b, 26x16) and vanished against the
-  // shirt; now ~1.4x bigger, bright copper, dark outline, bright spout.
-  const tilt = isWatering(p) ? -0.7 : -0.15;
+  // BIG COPPER watering can in the right hand — a classic silhouette that
+  // reads as a watering can at 300 px: round barrel body, arched handle on
+  // top gripped by a visible hand + forearm, long thin spout angled up with
+  // a round green rose head. Copper + thick dark outline so it pops off
+  // the blue shirt. (v3: the old long orange box read as a cannon/pipe —
+  // no handle, no rose, no hand.)
+  const tilt = isWatering(p) ? -0.35 : -0.08;
   ctx.save();
   ctx.translate(20 * p.facing, 0);
   ctx.rotate(tilt * p.facing);
-  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  // Spout: long thin tube from the body front, angled up (drawn first so
+  // the body covers its base).
+  ctx.strokeStyle = '#263238'; ctx.lineWidth = 12;
+  ctx.beginPath(); ctx.moveTo(40, 2); ctx.lineTo(72, -30); ctx.stroke();
+  ctx.strokeStyle = '#b95a00'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(40, 2); ctx.lineTo(72, -30); ctx.stroke();
+  // Forearm: shoulder -> hand on the handle (drawn inside the tilted group
+  // so it stays glued to the handle in both poses).
+  ctx.strokeStyle = '#263238'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(18, -28); ctx.stroke();
+  ctx.strokeStyle = '#ffcc9e'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(-10, -4); ctx.lineTo(18, -28); ctx.stroke();
+  // Handle: arch over the top of the body.
+  ctx.strokeStyle = '#263238'; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(-2, -6); ctx.quadraticCurveTo(18, -36, 38, -6); ctx.stroke();
+  ctx.strokeStyle = '#7e5100'; ctx.lineWidth = 5.5;
+  ctx.beginPath(); ctx.moveTo(-2, -6); ctx.quadraticCurveTo(18, -36, 38, -6); ctx.stroke();
+  // Body: round copper barrel + warm highlight.
+  ctx.lineWidth = 3.5;
   ctx.strokeStyle = '#263238';
   ctx.fillStyle = '#e67e22';
-  ctx.fillRect(0, -11, 36, 22);
-  ctx.strokeRect(0, -11, 36, 22);
+  ctx.beginPath(); ctx.ellipse(18, 8, 26, 19, 0, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#f5b041';
-  ctx.fillRect(2, -9, 32, 6);
-  ctx.fillStyle = '#b95a00';
-  ctx.fillRect(34, -6, 20, 7);
-  ctx.strokeRect(34, -6, 20, 7);
-  ctx.fillStyle = '#7e5100';
-  ctx.fillRect(-7, -14, 9, 30);
-  ctx.strokeRect(-7, -14, 9, 30);
+  ctx.beginPath(); ctx.ellipse(11, 1, 16, 6.5, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(120,60,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(18, 17, 19, 5, 0, 0, 7); ctx.fill();
+  // Rose head: round green sprinkler head with holes, at the spout tip.
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#263238';
+  ctx.fillStyle = '#2e7d32';
+  ctx.beginPath(); ctx.arc(76, -33, 12, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#145a1e';
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    ctx.beginPath(); ctx.arc(76 + Math.cos(a) * 6, -33 + Math.sin(a) * 6, 2, 0, 7); ctx.fill();
+  }
+  ctx.beginPath(); ctx.arc(76, -33, 2, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath(); ctx.arc(72, -37, 3, 0, 7); ctx.fill();
+  // Hand gripping the top of the handle.
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = '#263238';
+  ctx.fillStyle = '#ffcc9e';
+  ctx.beginPath(); ctx.arc(18, -28, 7.5, 0, 7); ctx.fill(); ctx.stroke();
   ctx.restore();
   if (isWatering(p)) {
+    // Droplets fall from the rose straight down onto the bed being watered
+    // — never past the garden into the caption strip (v3: old drops fell
+    // to y~555, on top of the message text).
     ctx.fillStyle = '#4fc3f6';
-    for (let i = 0; i < 9; i++) {
-      const dx = 46 * p.facing + i * 6 * p.facing;
-      const dy = 14 + i * 9;
+    for (let i = 0; i < 8; i++) {
+      const dx = 80 * p.facing + i * 1.2 * p.facing;
+      const dy = -54 + i * 8;
       ctx.beginPath(); ctx.arc(dx, dy, 4.5, 0, 7); ctx.fill();
     }
   }

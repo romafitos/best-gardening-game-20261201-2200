@@ -25,6 +25,16 @@ The first r2 frost shot froze two rows solid and hid the garden, and the waterin
 - **A growth-stages shot** — each row runs one species empty → sprout → young → ripe, left to right, so the four stages read side by side.
 - **Screenshot order** — 1-hero (watering), 2-frost (first frost), 3-stages, 4-harvest (full basket); all four are gameplay with the full HUD.
 
+## Round 2 screenshot fix v3 (same round, after a close zoom review)
+
+A zoom review found the can still read as a cannon, the frost banner covered the farmer's legs, and two pairs of shots were near-twins. This fix:
+
+- **A proper watering can** — round copper barrel, arched handle gripped by a visible hand and forearm, long thin spout with a round green rose head, so it reads as a watering can at 300 px.
+- **A small frost banner** — a compact ribbon at bottom-left that never covers the farmer; the frost farmer moved to the right side, whole and watering the last ripe bed.
+- **Four different moments** — hero Day 9 Autumn watering at centre, frost Day 12, stages Day 6 Summer with the farmer at the far side, harvest Day 14 with the garden mostly picked clean, sparkles and a full basket. No two shots are twins any more.
+- **Water stays on the beds** — the water arc and droplets land on the soil, never on the caption text; captions carry a dark outline so they read on pale frost grass.
+- **Seasons change the world** — summer grass is vivid green, autumn dull olive, frost days pale and wintry; wet soil is dark and glossy, dry soil pale and dusty.
+
 A golden-hour garden with fourteen days to the Harvest Festival — and the first frost of winter arriving on Day 12. A frost line creeps one row a day down from the north; anything unharvested when it arrives wilts. Plant, water, and harvest as fast as you can, and fill the festival basket (12 harvests, at least 3 gold) before the garden freezes.
 
 **Why it is not another quiet farm:** the calendar is a killing clock, water is a budget, and pests answer what you build. A well-tended crop turns gold and pays triple.
