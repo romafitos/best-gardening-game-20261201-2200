@@ -1,15 +1,16 @@
-// pests.js — one job: aphids that creep tile-to-tile each night, and the answers
-// to them: marigold wards (radius 2), the scarecrow (radius 3), and pruning by hand.
-import { CONFIG } from './config.js';
-import { CROPS } from './crops.js';
+// pests.js — one job: aphids that creep tile-to-tile each night, and the
+// answers to them: marigold wards (radius 2), the scarecrow (radius 3), and
+// pruning a colony off by hand. On the small 4x3 grid a single colony is a
+// visible purple blot — it cannot hide the way it did on r1's 12x8 board.
+import { SETTINGS } from './config.js';
 
 export function makePests() {
-  return { scarecrow: { col: 6, row: 4 }, colonies: [] };
+  return { scarecrow: { col: 0, row: 2 }, colonies: [] };
 }
 
-function nearMarigold(garden, col, row) {
-  for (let r = 0; r < CONFIG.rows; r++) {
-    for (let c = 0; c < CONFIG.cols; c++) {
+export function nearMarigold(garden, col, row) {
+  for (let r = 0; r < SETTINGS.rows; r++) {
+    for (let c = 0; c < SETTINGS.cols; c++) {
       const crop = garden.beds[r][c].crop;
       if (crop && crop.species === 'marigold' && Math.abs(c - col) + Math.abs(r - row) <= 2) return true;
     }
@@ -17,7 +18,7 @@ function nearMarigold(garden, col, row) {
   return false;
 }
 
-function nearScarecrow(pests, col, row) {
+export function nearScarecrow(pests, col, row) {
   return Math.abs(pests.scarecrow.col - col) + Math.abs(pests.scarecrow.row - row) <= 3;
 }
 
@@ -28,7 +29,7 @@ export function spreadPests(garden, pests, rng) {
     const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     const [dc, dr] = dirs[Math.floor(rng() * dirs.length)];
     const nc = c + dc, nr = r + dr;
-    if (nc < 0 || nc >= CONFIG.cols || nr < 0 || nr >= CONFIG.rows) continue;
+    if (nc < 0 || nc >= SETTINGS.cols || nr < 0 || nr >= SETTINGS.rows) continue;
     if (nearMarigold(garden, nc, nr) || nearScarecrow(pests, nc, nr)) continue;
     next.add(nc + ',' + nr);
   }
@@ -45,11 +46,12 @@ export function spawnPests(garden, pests, rng, count) {
   for (let i = 0; i < count; i++) {
     const edge = Math.floor(rng() * 4);
     let c = 0, r = 0;
-    if (edge === 0) { c = Math.floor(rng() * CONFIG.cols); r = 0; }
-    if (edge === 1) { c = Math.floor(rng() * CONFIG.cols); r = CONFIG.rows - 1; }
-    if (edge === 2) { c = 0; r = Math.floor(rng() * CONFIG.rows); }
-    if (edge === 3) { c = CONFIG.cols - 1; r = Math.floor(rng() * CONFIG.rows); }
+    if (edge === 0) { c = Math.floor(rng() * SETTINGS.cols); r = 0; }
+    if (edge === 1) { c = Math.floor(rng() * SETTINGS.cols); r = SETTINGS.rows - 1; }
+    if (edge === 2) { c = 0; r = Math.floor(rng() * SETTINGS.rows); }
+    if (edge === 3) { c = SETTINGS.cols - 1; r = Math.floor(rng() * SETTINGS.rows); }
     if (nearMarigold(garden, c, r) || nearScarecrow(pests, c, r)) continue;
+    if (pests.colonies.some(([c2, r2]) => c2 === c && r2 === r)) continue;
     pests.colonies.push([c, r]);
     garden.beds[r][c].pest = true;
     const crop = garden.beds[r][c].crop;

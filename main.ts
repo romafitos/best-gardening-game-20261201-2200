@@ -1,11 +1,11 @@
-// main.ts — LASTLIGHT GARDEN hand-in (Node 22, standard library only).
+// main.ts — LASTLIGHT GARDEN r2 hand-in (Node 22, standard library only).
 // The program copies this repository's game/ and screenshots/ beside it into
 // /output (or $MAKEFUN_OUTPUT_DIR outside the grader) and writes the dossier
 // the judge reads, using the vendored make.fun library unchanged.
 // It runs twice in the grader; both runs must write identical bytes, so it
 // never reads the clock, the network, or the working directory: every path
 // comes from import.meta.url, next to this file.
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError } from './vendor/makefun-game.ts';
@@ -15,7 +15,8 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 function clearDir(dir) {
   mkdirSync(dir, { recursive: true });
-  for (const name of readdirSync(dir)) {
+  // Sorted so the clear order is deterministic on every filesystem.
+  for (const name of readdirSync(dir).sort()) {
     rmSync(join(dir, name), { recursive: true, force: true });
   }
 }
@@ -38,6 +39,7 @@ const caps = {
 
 try {
   writeFileSync(join(out, 'dossier.json'), buildDossier(out, caps));
+  chmodSync(join(out, 'dossier.json'), 0o644);
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
   console.error('dossier refused: ' + err.message);

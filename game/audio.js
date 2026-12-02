@@ -55,6 +55,13 @@ export function playPlant() {
   playTone(330, 0.12, 'triangle', 0.18, 0);
 }
 
+// A cold little shimmer for the morning the frost first arrives.
+export function playFrost() {
+  playTone(196, 0.5, 'sine', 0.2, 0);
+  playTone(147, 0.7, 'sine', 0.18, 0.12);
+  playTone(392, 0.4, 'sine', 0.12, 0.24);
+}
+
 export function startPad() {
   if (!ctx || padNodes) return;
   const notes = [220, 277, 330];

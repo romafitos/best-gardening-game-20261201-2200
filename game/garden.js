@@ -1,13 +1,15 @@
-// garden.js — one job: the 12x8 bed grid, soil moisture, and what lives in each bed.
-import { CONFIG } from './config.js';
+// garden.js — one job: the 4x3 HERO bed grid, soil moisture, and what lives
+// in each bed. r2 shrinks the grid from r1's 12x8 so every bed is a big
+// raised bed whose four growth stages read at a glance from far away.
+import { SETTINGS } from './config.js';
 import { newCrop } from './crops.js';
 
 export function bedRect(col, row) {
   return {
-    x: CONFIG.gardenX + col * (CONFIG.bedW + CONFIG.bedGapX),
-    y: CONFIG.gardenY + row * (CONFIG.bedH + CONFIG.bedGapY),
-    w: CONFIG.bedW,
-    h: CONFIG.bedH,
+    x: SETTINGS.gardenX + col * (SETTINGS.bedW + SETTINGS.bedGapX),
+    y: SETTINGS.gardenY + row * (SETTINGS.bedH + SETTINGS.bedGapY),
+    w: SETTINGS.bedW,
+    h: SETTINGS.bedH,
   };
 }
 
@@ -17,8 +19,8 @@ export function bedCenter(col, row) {
 }
 
 export function bedAt(px, py) {
-  for (let row = 0; row < CONFIG.rows; row++) {
-    for (let col = 0; col < CONFIG.cols; col++) {
+  for (let row = 0; row < SETTINGS.rows; row++) {
+    for (let col = 0; col < SETTINGS.cols; col++) {
       const r = bedRect(col, row);
       if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h) return { col, row };
     }
@@ -28,9 +30,9 @@ export function bedAt(px, py) {
 
 export function makeGarden() {
   const beds = [];
-  for (let row = 0; row < CONFIG.rows; row++) {
+  for (let row = 0; row < SETTINGS.rows; row++) {
     const line = [];
-    for (let col = 0; col < CONFIG.cols; col++) {
+    for (let col = 0; col < SETTINGS.cols; col++) {
       line.push({ crop: null, wet: false, composted: false, frozen: false, pest: false });
     }
     beds.push(line);
@@ -49,7 +51,7 @@ export function plantBed(garden, col, row, species) {
 export function sprinklerBeds(col, row) {
   const out = [];
   for (const [c, r] of [[col, row], [col + 1, row], [col, row + 1], [col + 1, row + 1]]) {
-    if (c < CONFIG.cols && r < CONFIG.rows) out.push([c, r]);
+    if (c < SETTINGS.cols && r < SETTINGS.rows) out.push([c, r]);
   }
   return out;
 }

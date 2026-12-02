@@ -1,5 +1,6 @@
 // serve.ts — one job: serve game/ on localhost:8080 for play-testing.
-// Standard library only; serves nothing outside game/.
+// Standard library only; serves nothing outside game/; the URL path can
+// never climb out of the game directory.
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, extname } from 'node:path';

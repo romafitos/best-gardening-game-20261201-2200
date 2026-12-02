@@ -1,6 +1,6 @@
 // shop.js — one job: the market cart — buy seeds, compost and sprinklers,
 // sell the harvest. Coins are the second resource the frost clock squeezes.
-import { CONFIG } from './config.js';
+import { SETTINGS } from './config.js';
 import { CROPS } from './crops.js';
 
 export function makeShop() {
@@ -16,15 +16,15 @@ export function buySeed(state, species) {
 }
 
 export function buyCompost(state) {
-  if (state.coins < CONFIG.prices.compost) return false;
-  state.coins -= CONFIG.prices.compost;
+  if (state.coins < SETTINGS.prices.compost) return false;
+  state.coins -= SETTINGS.prices.compost;
   state.compost = (state.compost || 0) + 1;
   return true;
 }
 
 export function buySprinkler(state) {
-  if (state.coins < CONFIG.prices.sprinkler) return false;
-  state.coins -= CONFIG.prices.sprinkler;
+  if (state.coins < SETTINGS.prices.sprinkler) return false;
+  state.coins -= SETTINGS.prices.sprinkler;
   state.sprinklersBought = (state.sprinklersBought || 0) + 1;
   return true;
 }

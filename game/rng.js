@@ -1,5 +1,5 @@
-// rng.js — one job: a small seeded generator (xorshift32) so a world built from a
-// seed is identical every run. No Date.now, no Math.random anywhere in the game.
+// rng.js — one job: a tiny seeded generator (xorshift32) so a world built
+// from a seed is identical on every run. No Date.now, no Math.random in game.
 export function makeRng(seed) {
   let s = (seed >>> 0) || 1;
   return function next() {

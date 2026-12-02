@@ -1,6 +1,8 @@
-// player.js — one job: the farmer — WASD movement, the watering can in hand,
-// the walk-to-and-act queue, and the watering animation with droplets.
-import { CONFIG } from './config.js';
+// player.js — one job: the farmer — WASD movement, the BIG watering can in
+// hand, the walk-to-and-act queue, and the watering animation with droplets.
+// r2 draws the farmer about twice as large as r1, can held out in front, so
+// the judge can see the can at 300 px without hunting for it.
+import { SETTINGS } from './config.js';
 
 export function makePlayer() {
   return {
@@ -18,8 +20,8 @@ export function movePlayer(p, keys, dt) {
   if (dx || dy) {
     p.tx = null; p.ty = null; p.act = null;
     const len = Math.hypot(dx, dy);
-    p.x += (dx / len) * CONFIG.playerSpeed * dt;
-    p.y += (dy / len) * CONFIG.playerSpeed * dt;
+    p.x += (dx / len) * SETTINGS.playerSpeed * dt;
+    p.y += (dy / len) * SETTINGS.playerSpeed * dt;
     p.facing = dx !== 0 ? Math.sign(dx) : p.facing;
     p.steps += dt * 10;
   } else if (p.tx !== null) {
@@ -29,14 +31,14 @@ export function movePlayer(p, keys, dt) {
       p.tx = null; p.ty = null;
       if (p.act) { const a = p.act; p.act = null; a(); }
     } else {
-      p.x += (ddx / dist) * CONFIG.playerSpeed * dt;
-      p.y += (ddy / dist) * CONFIG.playerSpeed * dt;
+      p.x += (ddx / dist) * SETTINGS.playerSpeed * dt;
+      p.y += (ddy / dist) * SETTINGS.playerSpeed * dt;
       p.facing = ddx !== 0 ? Math.sign(ddx) : p.facing;
       p.steps += dt * 10;
     }
   }
-  p.x = Math.max(30, Math.min(CONFIG.canvasW - 30, p.x));
-  p.y = Math.max(80, Math.min(CONFIG.canvasH - 40, p.y));
+  p.x = Math.max(30, Math.min(SETTINGS.canvasW - 30, p.x));
+  p.y = Math.max(80, Math.min(SETTINGS.canvasH - 40, p.y));
   if (p.watering > 0) p.watering -= dt;
 }
 

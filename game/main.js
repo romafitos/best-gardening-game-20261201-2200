@@ -1,7 +1,8 @@
 // main.js — one job: boot and orchestrate — the state machine (title / play /
 // festival / frost), the fixed-step loop, input, and the night that ends a day.
 // All systems live in their own files; this file only wires them together.
-import { CONFIG } from './config.js';
+// r2: the same Lastlight Garden rules on the new 4x3 HERO grid.
+import { SETTINGS } from './config.js';
 import { makeRng } from './rng.js';
 import { CROPS, growOvernight, harvestValue, isRipe } from './crops.js';
 import { makeGarden, bedAt, bedCenter, plantBed, sprinklerBeds } from './garden.js';
@@ -13,10 +14,10 @@ import { makeShop, buySeed, buyCompost, buySprinkler, sellHarvest } from './shop
 import { makeCalendar, advanceDay, dayProgress, isRainDay, isFogDay } from './calendar.js';
 import { drawTopBar, drawInventory, drawMessage, drawShopPanel, drawDayBanner } from './hud.js';
 import { drawGarden, drawProps, drawFarmer, drawParticles, drawTitle, drawEnding } from './render.js';
-import { ensureAudio, playWater, playHarvest, playCoin, playPlant, startPad } from './audio.js';
+import { ensureAudio, playWater, playHarvest, playCoin, playPlant, playFrost, startPad } from './audio.js';
 import { shotParams, stageShot } from './shots.js';
 
-export function makeState(seed) {
+export function buildWorld(seed) {
   return {
     mode: 'title',
     rng: makeRng(seed || 20261202),
@@ -43,17 +44,19 @@ export function makeState(seed) {
   };
 }
 
-function say(state, msg) {
+export const makeState = buildWorld;
+
+function announce(state, msg) {
   state.message = msg;
   state.messageT = 4;
 }
 
-function burst(state, x, y, color) {
-  for (let i = 0; i < 12; i++) {
+function burst(state, x, y, color, n) {
+  for (let i = 0; i < (n || 14); i++) {
     state.particles.push({
       x, y,
-      vx: (state.rng() - 0.5) * 120, vy: -40 - state.rng() * 80,
-      r: 2 + state.rng() * 3, life: 1, color,
+      vx: (state.rng() - 0.5) * 160, vy: -50 - state.rng() * 110,
+      r: 2.5 + state.rng() * 4, life: 1, color,
     });
   }
 }
@@ -67,20 +70,20 @@ function gradeFor(score) {
 
 function endSeason(state) {
   state.daysPlayed = state.cal.day;
-  const won = state.totalHarvested >= CONFIG.festivalTarget && state.goldHarvest >= CONFIG.festivalGoldTarget;
+  const won = state.totalHarvested >= SETTINGS.festivalTarget && state.goldHarvest >= SETTINGS.festivalGoldTarget;
   state.score = state.totalHarvested * 100 + state.goldHarvest * 150 + state.coins;
   state.grade = gradeFor(state.score);
   state.mode = won ? 'festival' : 'frost';
   state.bestHarvest = Math.max(state.bestHarvest, state.totalHarvested);
 }
 
-function endDay(state) {
+function runNight(state) {
   const g = state.garden;
   const day = advanceDay(state.cal);
-  if (day > CONFIG.seasonDays) { endSeason(state); return; }
+  if (day > SETTINGS.seasonDays) { endSeason(state); return; }
   const rain = isRainDay(day);
-  for (let row = 0; row < CONFIG.rows; row++) {
-    for (let col = 0; col < CONFIG.cols; col++) {
+  for (let row = 0; row < SETTINGS.rows; row++) {
+    for (let col = 0; col < SETTINGS.cols; col++) {
       const bed = g.beds[row][col];
       if (rain) bed.wet = true;
       if (bed.crop) growOvernight(bed.crop, bed.wet, bed.composted);
@@ -89,19 +92,20 @@ function endDay(state) {
     }
   }
   runSprinklers(state.water, g, sprinklerBeds);
-  state.water.tank = CONFIG.tankMax;
-  applyFrost(g, day);
+  state.water.tank = SETTINGS.tankMax;
+  const frosted = applyFrost(g, day);
+  if (frosted > 0 && day === SETTINGS.frostStartDay) playFrost();
   spawnPests(g, state.pests, state.rng, 1 + (day > 7 ? 1 : 0));
   spreadPests(g, state.pests, state.rng);
   state.banner = rain ? '🌧 RAIN DAY — every bed is wet, free!' : ('☀ DAY ' + day + ' — ' + (daysToFrost(day) > 0 ? daysToFrost(day) + ' days to frost' : 'frost is here'));
   state.bannerT = 3;
 }
 
-function actOnBed(state, col, row) {
+function useBed(state, col, row) {
   const bed = state.garden.beds[row][col];
-  if (bed.frozen) { say(state, 'Frozen solid — nothing grows here now.'); return; }
+  if (bed.frozen) { announce(state, 'Frozen solid — nothing grows here now.'); return; }
   if (bed.pest) {
-    if (pruneBed(state.garden, state.pests, col, row)) { say(state, 'Pruned the aphids off!'); playPlant(); }
+    if (pruneBed(state.garden, state.pests, col, row)) { announce(state, 'Pruned the aphids off!'); playPlant(); }
     return;
   }
   if (bed.crop && isRipe(bed.crop)) {
@@ -113,59 +117,57 @@ function actOnBed(state, col, row) {
     state.totalHarvested += 1;
     state.coins += val;
     const c = bedCenter(col, row);
-    burst(state, c.x, c.y, gold ? '#ffd166' : CROPS[crop.species].color);
+    burst(state, c.x, c.y, gold ? '#ffd166' : CROPS[crop.species].color, gold ? 26 : 14);
     if (CROPS[crop.species].regrow) { crop.stage = 1; crop.wateredDays = 0; crop.gold = false; }
     else bed.crop = null;
     playHarvest(gold);
-    say(state, gold ? '★ GOLD ' + CROPS[crop.species].name + ' +' + val + ' coins!' : CROPS[crop.species].name + ' harvested +' + val + ' coins');
+    announce(state, gold ? '★ GOLD ' + CROPS[crop.species].name + ' +' + val + ' coins!' : CROPS[crop.species].name + ' harvested +' + val + ' coins');
     return;
   }
   if (bed.crop) {
     if (!bed.wet) {
-      if (waterBed(state.water, bed)) { startWatering(state.player); playWater(); say(state, 'Watered. It will grow tonight.'); }
-      else say(state, 'Tank empty — refill at the well!');
-    } else say(state, 'Already wet — it grows tonight.');
+      if (waterBed(state.water, bed)) { startWatering(state.player); playWater(); announce(state, 'Watered. It will grow tonight.'); }
+      else announce(state, 'Tank empty — refill at the well!');
+    } else announce(state, 'Already wet — it grows tonight.');
     return;
   }
   const sp = state.player.selectedSeed;
-  if ((state.seeds[sp] || 0) <= 0) { say(state, 'No ' + CROPS[sp].name + ' seeds — buy more (B).'); return; }
+  if ((state.seeds[sp] || 0) <= 0) { announce(state, 'No ' + CROPS[sp].name + ' seeds — buy more (B).'); return; }
   if (plantBed(state.garden, col, row, sp)) {
     state.seeds[sp] -= 1;
     playPlant();
-    say(state, CROPS[sp].name + ' planted. Water it!');
+    announce(state, CROPS[sp].name + ' planted. Water it!');
   }
 }
 
-function onClick(state, px, py) {
+function onPointer(state, px, py) {
   ensureAudio(); startPad();
   if (state.mode === 'title') { state.mode = 'play'; return; }
   if (state.mode === 'festival' || state.mode === 'frost') return;
   if (state.shop.open) return;
-  // Well: walk over and refill.
   const w = state.water;
-  if (Math.hypot(px - w.wellX, py - w.wellY) < 50) {
-    walkTo(state.player, w.wellX, w.wellY + 30, () => { if (refillAtWell(state.water, state.player.x, state.player.y)) say(state, 'Tank refilled!'); });
+  if (Math.hypot(px - w.wellX, py - w.wellY) < 60) {
+    walkTo(state.player, w.wellX - 60, w.wellY + 30, () => { if (refillAtWell(state.water, state.player.x, state.player.y)) announce(state, 'Tank refilled!'); });
     return;
   }
-  // Cart: sell everything.
-  if (px > 1140 && py > 580 && py < 650) {
+  if (px > 1140 && py > 460 && py < 530) {
     const earned = sellHarvest(state);
-    if (earned > 0) { playCoin(); say(state, 'Sold the harvest for ' + earned + ' coins!'); }
-    else say(state, 'Basket is empty — harvest something first.');
+    if (earned > 0) { playCoin(); announce(state, 'Sold the harvest for ' + earned + ' coins!'); }
+    else announce(state, 'Basket is empty — harvest something first.');
     return;
   }
   const b = bedAt(px, py);
   if (!b) return;
   const c = bedCenter(b.col, b.row);
-  walkTo(state.player, c.x, c.y + 55, () => actOnBed(state, b.col, b.row));
+  walkTo(state.player, c.x, c.y + 95, () => useBed(state, b.col, b.row));
 }
 
-function onKey(state, key) {
+function onPress(state, key) {
   const k = key.toLowerCase();
   if (state.mode === 'title' && (k === ' ' || k === 'enter')) { state.mode = 'play'; ensureAudio(); startPad(); return; }
   if ((state.mode === 'festival' || state.mode === 'frost') && k === 'r') {
     const best = state.bestHarvest;
-    const fresh = makeState(20261202);
+    const fresh = buildWorld(20261202);
     fresh.bestHarvest = best;
     Object.assign(state, fresh);
     return;
@@ -177,9 +179,9 @@ function onKey(state, key) {
     if (k === '2') buySeed(state, 'tomato');
     if (k === '3') buySeed(state, 'carrot');
     if (k === '4') buySeed(state, 'marigold');
-    if (k === 'c') { if (buyCompost(state)) say(state, 'Compost bought — press C on a bed to use it.'); }
-    if (k === 'v') { if (buySprinkler(state)) { addSprinkler(state.water, 5, 6); say(state, 'Sprinkler installed!'); } }
-    if (k === 's') { const e = sellHarvest(state); say(state, e > 0 ? 'Sold for ' + e + ' coins!' : 'Basket is empty.'); }
+    if (k === 'c') { if (buyCompost(state)) announce(state, 'Compost bought — press C on a bed to use it.'); }
+    if (k === 'v') { if (buySprinkler(state)) { addSprinkler(state.water, 1, 1); announce(state, 'Sprinkler installed!'); } }
+    if (k === 's') { const e = sellHarvest(state); announce(state, e > 0 ? 'Sold for ' + e + ' coins!' : 'Basket is empty.'); }
     return;
   }
   if (k === '1') state.player.selectedSeed = 'pumpkin';
@@ -191,27 +193,28 @@ function onKey(state, key) {
     if (b && state.garden.beds[b.row][b.col].crop) {
       state.garden.beds[b.row][b.col].composted = true;
       state.compost -= 1;
-      say(state, 'Compost spread — this bed grows faster tonight.');
+      announce(state, 'Compost spread — this bed grows faster tonight.');
     }
   }
-  if (k === 's' && state.keys.has('shift')) { const e = sellHarvest(state); if (e > 0) say(state, 'Sold for ' + e + ' coins!'); }
+  if (k === 's' && state.keys.has('shift')) { const e = sellHarvest(state); if (e > 0) announce(state, 'Sold for ' + e + ' coins!'); }
 }
 
-function update(state, dt) {
+function tick(state, dt) {
   if (state.frozen) return;
   if (state.messageT > 0) state.messageT -= dt;
   if (state.bannerT > 0) state.bannerT -= dt;
   for (const pt of state.particles) {
-    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 200 * dt; pt.life -= dt * 1.5;
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 220 * dt; pt.life -= dt * 1.4;
   }
   state.particles = state.particles.filter((p) => p.life > 0);
   if (state.mode !== 'play' || state.shop.open) return;
   movePlayer(state.player, state.keys, dt);
   state.cal.dayT += dt;
-  if (state.cal.dayT >= CONFIG.dayLengthSec) endDay(state);
+  if (state.cal.dayT >= SETTINGS.dayLengthSec) runNight(state);
+  void dayProgress;
 }
 
-function draw(ctx, state, t) {
+function paint(ctx, state, t) {
   if (state.mode === 'title') { drawTitle(ctx, state, t); return; }
   if (state.mode === 'festival') { drawEnding(ctx, state, true); return; }
   if (state.mode === 'frost') { drawEnding(ctx, state, false); return; }
@@ -220,24 +223,25 @@ function draw(ctx, state, t) {
   drawFarmer(ctx, state, t);
   drawParticles(ctx, state);
   if (isFogDay(state.cal.day)) {
-    ctx.fillStyle = 'rgba(223,239,255,0.18)';
-    ctx.fillRect(0, 64, CONFIG.canvasW, 584);
+    ctx.fillStyle = 'rgba(223,239,255,0.16)';
+    ctx.fillRect(0, SETTINGS.topBarH, SETTINGS.canvasW, 584);
   }
   drawTopBar(ctx, state);
   drawInventory(ctx, state);
   drawMessage(ctx, state);
   drawDayBanner(ctx, state);
   drawShopPanel(ctx, state);
+  void frozenRows;
 }
 
 export function boot() {
   const canvas = document.getElementById('game');
   const ctx = canvas.getContext('2d');
   const { shot, seed } = shotParams();
-  const state = makeState(seed);
+  const state = buildWorld(seed);
   if (shot) {
     stageShot(state, shot, seed);
-    draw(ctx, state, state.frozenT);
+    paint(ctx, state, state.frozenT);
     return state;
   }
   window.__shotReady = true;
@@ -247,17 +251,17 @@ export function boot() {
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     t += dt;
-    update(state, dt);
-    draw(ctx, state, t);
+    tick(state, dt);
+    paint(ctx, state, t);
     requestAnimationFrame(frame);
   }
   canvas.addEventListener('click', (e) => {
     const r = canvas.getBoundingClientRect();
-    onClick(state, (e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height));
+    onPointer(state, (e.clientX - r.left) * (canvas.width / r.width), (e.clientY - r.top) * (canvas.height / r.height));
   });
   window.addEventListener('keydown', (e) => {
     state.keys.add(e.key.toLowerCase());
-    onKey(state, e.key);
+    onPress(state, e.key);
     if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(e.key.toLowerCase())) e.preventDefault();
   });
   window.addEventListener('keyup', (e) => state.keys.delete(e.key.toLowerCase()));
